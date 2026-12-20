@@ -10,5 +10,6 @@ import java.util.Optional;
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findAllByOrderByTimestampDesc();
+    List<AuditLog> findAllByOrderByIdAsc();
     Optional<AuditLog> findTopByOrderByIdDesc();
 }

@@ -100,7 +100,7 @@ npm run dev
 
 - **Frontend Live URL:** [https://frontend-three-lac-60.vercel.app](https://frontend-three-lac-60.vercel.app)
 - **SPA Routing Config:** [`frontend/vercel.json`](frontend/vercel.json) rewrites client-side routes to `/index.html`.
-- **Backend Container:** [`backend/Dockerfile`](backend/Dockerfile) packages the Java 17 Spring Boot API for container hosts such as Render, Railway, Fly.io, or Koyeb.
+- **Backend Container:** [`backend/Dockerfile`](backend/Dockerfile) packages the Java 17 Spring Boot API for container hosts such as Render, Railway, Fly.io, or Koyeb (set `SPRING_PROFILES_ACTIVE=prod` and `SPRING_DATASOURCE_URL` / `DATABASE_URL` for PostgreSQL via [`application-prod.yml`](backend/src/main/resources/application-prod.yml)).
 - **Connecting Frontend to Hosted Backend:** Set the `VITE_API_BASE_URL` environment variable in Vercel (for example, `https://your-backend-host.example.com/api`) and redeploy.
 
 ---

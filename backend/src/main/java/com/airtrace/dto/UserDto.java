@@ -15,4 +15,6 @@ public class UserDto {
     private String email;
     private String fullName;
     private String role;
+    private Boolean enabled;
+    private java.time.LocalDateTime createdAt;
 }

@@ -2,6 +2,7 @@ package com.airtrace.controller;
 
 import com.airtrace.entity.AuditLog;
 import com.airtrace.repository.AuditLogRepository;
+import com.airtrace.service.AuditService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,8 +22,16 @@ public class AuditController {
     @Autowired
     private AuditLogRepository auditLogRepository;
 
+    @Autowired
+    private AuditService auditService;
+
     @GetMapping
     public ResponseEntity<List<AuditLog>> getAuditLogs() {
         return ResponseEntity.ok(auditLogRepository.findAllByOrderByTimestampDesc());
+    }
+
+    @GetMapping("/verify")
+    public ResponseEntity<java.util.Map<String, Object>> verifyAuditChain() {
+        return ResponseEntity.ok(auditService.verifyChain());
     }
 }

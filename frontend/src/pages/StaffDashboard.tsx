@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { analyticsApi, baggageApi, anomalyApi, incidentApi } from '../services/api';
 import { AnalyticsOverview, Baggage, Anomaly, Incident } from '../types';
-import { Activity, Luggage, AlertTriangle, FileSpreadsheet, ShieldAlert, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Activity, Luggage, AlertTriangle, FileSpreadsheet, ShieldAlert, CheckCircle2, ArrowRight, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const StaffDashboard: React.FC = () => {
@@ -33,24 +33,59 @@ export const StaffDashboard: React.FC = () => {
     fetchData();
   }, []);
 
+  const exportShiftCsv = () => {
+    const rows = [
+      ['BaggageId', 'Passenger', 'PNR', 'Airport', 'Checkpoint', 'Flight', 'Status', 'RiskScore'],
+      ...recentBaggage.map((b) => [
+        b.baggageId,
+        b.passengerName || '',
+        b.pnr,
+        b.currentAirportCode || '',
+        b.currentCheckpointName || '',
+        b.currentFlightNumber || '',
+        b.status,
+        String(b.riskScore),
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `airtrace-shift-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) return <div className="py-12 text-center text-slate-400 text-sm">Loading staff metrics...</div>;
 
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Ground Staff</h1>
           <p className="text-xs text-slate-400 mt-1">Monitor baggage scans, open alerts, and checkpoints.</p>
         </div>
 
-        <Link
-          to="/staff/scanner"
-          className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
-        >
-          <Activity className="w-4 h-4" />
-          <span>Open Scanner</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={exportShiftCsv}
+            className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-3.5 py-2.5 rounded-xl text-xs transition-colors"
+          >
+            <Download className="w-4 h-4 text-cyan-400" />
+            <span>Export CSV</span>
+          </button>
+
+          <Link
+            to="/staff/scanner"
+            className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
+          >
+            <Activity className="w-4 h-4" />
+            <span>Open Scanner</span>
+          </Link>
+        </div>
       </div>
 
       {/* Metric Cards Grid */}

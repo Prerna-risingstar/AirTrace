@@ -63,4 +63,18 @@ public class BaggageController {
             @RequestParam(value = "description", required = false) String description) {
         return ResponseEntity.ok(baggageService.reportMissing(baggageId, lastKnownLocation, description));
     }
+
+    @PostMapping("/{id}/condition")
+    @PreAuthorize("hasAnyAuthority('ROLE_STAFF', 'ROLE_OPERATIONS_MANAGER', 'ROLE_ADMIN')")
+    public ResponseEntity<BaggageDto> updateCondition(
+            @PathVariable("id") String baggageId,
+            @RequestBody java.util.Map<String, String> body) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(baggageService.updateCondition(
+                baggageId,
+                body.getOrDefault("conditionNotes", ""),
+                body.get("conditionPhotoUrl"),
+                username
+        ));
+    }
 }

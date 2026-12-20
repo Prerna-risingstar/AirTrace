@@ -35,6 +35,9 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    @Builder.Default
+    private Boolean enabled = true;
+
     private LocalDateTime createdAt;
 
     @PrePersist

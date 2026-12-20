@@ -35,6 +35,9 @@ public class BaggageDto {
     private SeverityLevel riskSeverity;
     private List<String> expectedRoute;
     private List<String> riskReasons;
+    private String claimBelt;
+    private String conditionNotes;
+    private String conditionPhotoUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

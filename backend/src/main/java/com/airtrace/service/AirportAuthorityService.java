@@ -32,6 +32,9 @@ public class AirportAuthorityService {
     @Autowired
     private AuditService auditService;
 
+    @Autowired
+    private AuthorityInquiryReplyRepository replyRepository;
+
     public List<AirportAuthorityContactDto> getContacts(String airportCode) {
         List<AirportAuthorityContact> contacts = (airportCode != null && !airportCode.isBlank())
                 ? contactRepository.findByAirportCodeIgnoreCaseOrderByIsPrimaryDescIdAsc(airportCode.trim())
@@ -178,6 +181,25 @@ public class AirportAuthorityService {
         return mapInquiryToDto(saved);
     }
 
+    @Transactional
+    public AuthorityInquiryDto addReply(Long inquiryId, String message, String username, String role) {
+        AuthorityInquiry inquiry = inquiryRepository.findById(inquiryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Inquiry not found: " + inquiryId));
+        AuthorityInquiryReply reply = AuthorityInquiryReply.builder()
+                .inquiry(inquiry)
+                .senderUsername(username)
+                .senderRole(role)
+                .message(message.trim())
+                .build();
+        replyRepository.save(reply);
+        if ("SUBMITTED".equalsIgnoreCase(inquiry.getStatus()) && !role.equals("ROLE_PASSENGER")) {
+            inquiry.setStatus("ACKNOWLEDGED");
+            inquiryRepository.save(inquiry);
+        }
+        auditService.logAction(username, role, "REPLY_AUTHORITY_INQUIRY", "AuthorityInquiry", inquiry.getTicketNumber(), null, message.trim(), null);
+        return mapInquiryToDto(inquiry);
+    }
+
     private AirportAuthorityContactDto mapContactToDto(AirportAuthorityContact c) {
         return AirportAuthorityContactDto.builder()
                 .id(c.getId())
@@ -197,6 +219,17 @@ public class AirportAuthorityService {
     }
 
     private AuthorityInquiryDto mapInquiryToDto(AuthorityInquiry i) {
+        List<AuthorityInquiryReplyDto> replies = replyRepository.findByInquiryIdOrderByCreatedAtAsc(i.getId())
+                .stream()
+                .map(r -> AuthorityInquiryReplyDto.builder()
+                        .id(r.getId())
+                        .senderUsername(r.getSenderUsername())
+                        .senderRole(r.getSenderRole())
+                        .message(r.getMessage())
+                        .createdAt(r.getCreatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
         return AuthorityInquiryDto.builder()
                 .id(i.getId())
                 .ticketNumber(i.getTicketNumber())
@@ -214,6 +247,7 @@ public class AirportAuthorityService {
                 .message(i.getMessage())
                 .status(i.getStatus())
                 .createdAt(i.getCreatedAt())
+                .replies(replies)
                 .build();
     }
 }

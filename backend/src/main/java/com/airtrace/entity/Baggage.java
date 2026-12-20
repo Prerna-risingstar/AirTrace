@@ -81,6 +81,14 @@ public class Baggage {
     @Column(length = 2000)
     private String riskReasonsJson; // JSON array of explainable risk reasons
 
+    private String claimBelt;
+
+    @Column(length = 1000)
+    private String conditionNotes;
+
+    @Column(length = 100000)
+    private String conditionPhotoUrl;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

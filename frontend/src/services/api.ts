@@ -10,9 +10,14 @@ import {
   AnalyticsOverview,
   CheckpointUtilization,
   AuditLog,
+  AuditVerifyResult,
   AirportAuthorityContact,
   AuthorityContactRequest,
-  AuthorityInquiry
+  AuthorityInquiry,
+  CompensationClaim,
+  FlightDelayResult,
+  NotificationItem,
+  Role
 } from '../types';
 import { demoApi, isDemoModeActive } from './demoFallback';
 
@@ -64,6 +69,19 @@ export const baggageApi = {
       () => api.post<Baggage>('/baggage/report-missing', null, { params }),
       () => demoApi.baggage.reportMissing(params)
     ),
+  updateCondition: (baggageId: string, conditionNotes: string, conditionPhotoUrl?: string) =>
+    withFallback<Baggage>(
+      () => api.post<Baggage>(`/baggage/${baggageId}/condition`, { conditionNotes, conditionPhotoUrl }),
+      () => demoApi.baggage.updateCondition(baggageId, conditionNotes, conditionPhotoUrl)
+    ),
+};
+
+export const publicApi = {
+  trackByPnr: (pnr: string, name?: string) =>
+    withFallback<Baggage[]>(
+      () => api.get<Baggage[]>('/public/track', { params: { pnr, name } }),
+      () => demoApi.publicApi.trackByPnr(pnr, name)
+    ),
 };
 
 export const scanApi = {
@@ -102,6 +120,11 @@ export const simulationApi = {
     withFallback(() => api.post('/simulation/run', null, { params: { scenario, baggageId } }), () => demoApi.simulation.runScenario(scenario, baggageId)),
   runWhatIf: (checkpointName: string, durationMinutes: number) =>
     withFallback(() => api.post('/simulation/what-if', null, { params: { checkpointName, durationMinutes } }), () => demoApi.simulation.runWhatIf(checkpointName, durationMinutes)),
+  runFlightDelay: (flightNumber: string, delayMinutes: number) =>
+    withFallback<FlightDelayResult>(
+      () => api.post<FlightDelayResult>('/simulation/flight-delay', null, { params: { flightNumber, delayMinutes } }),
+      () => demoApi.simulation.flightDelay(flightNumber, delayMinutes)
+    ),
 };
 
 export const analyticsApi = {
@@ -114,6 +137,33 @@ export const analyticsApi = {
 export const auditApi = {
   getAuditLogs: () =>
     withFallback<AuditLog[]>(() => api.get<AuditLog[]>('/audit-logs'), () => demoApi.audit.getAuditLogs()),
+  verifyChain: () =>
+    withFallback<AuditVerifyResult>(() => api.get<AuditVerifyResult>('/audit-logs/verify'), () => demoApi.audit.verifyChain()),
+};
+
+export const notificationApi = {
+  getMy: () =>
+    withFallback<NotificationItem[]>(() => api.get<NotificationItem[]>('/notifications'), () => demoApi.notifications.getMy()),
+  markAsRead: (id: number) =>
+    withFallback<NotificationItem>(() => api.put<NotificationItem>(`/notifications/${id}/read`), () => demoApi.notifications.markAsRead(id)),
+};
+
+export const claimApi = {
+  getClaims: () =>
+    withFallback<CompensationClaim[]>(() => api.get<CompensationClaim[]>('/claims'), () => demoApi.claims.getClaims()),
+  submitClaim: (data: { baggageId: string; category: string; amount: number; currency?: string; description: string }) =>
+    withFallback<CompensationClaim>(() => api.post<CompensationClaim>('/claims', data), () => demoApi.claims.submitClaim(data)),
+  updateStatus: (id: number, status: string, notes?: string) =>
+    withFallback<CompensationClaim>(() => api.put<CompensationClaim>(`/claims/${id}/status`, null, { params: { status, notes } }), () => demoApi.claims.updateStatus(id, status, notes)),
+};
+
+export const adminApi = {
+  getUsers: () =>
+    withFallback<User[]>(() => api.get<User[]>('/admin/users'), () => demoApi.admin.getUsers()),
+  updateRole: (id: number, role: Role) =>
+    withFallback<User>(() => api.put<User>(`/admin/users/${id}/role`, null, { params: { role } }), () => demoApi.admin.updateRole(id, role)),
+  updateStatus: (id: number, enabled: boolean) =>
+    withFallback<User>(() => api.put<User>(`/admin/users/${id}/status`, null, { params: { enabled } }), () => demoApi.admin.updateStatus(id, enabled)),
 };
 
 export const authorityApi = {
@@ -145,6 +195,11 @@ export const authorityApi = {
     withFallback<AuthorityInquiry>(
       () => api.put<AuthorityInquiry>(`/airport-authorities/inquiries/${id}/status`, null, { params: { status } }),
       () => demoApi.authority.updateInquiryStatus(id, status)
+    ),
+  replyToInquiry: (id: number, message: string) =>
+    withFallback<AuthorityInquiry>(
+      () => api.post<AuthorityInquiry>(`/airport-authorities/inquiries/${id}/reply`, { message }),
+      () => demoApi.authority.addReply(id, message)
     ),
 };
 

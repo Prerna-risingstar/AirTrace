@@ -1,14 +1,35 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { authApi } from '../services/api';
+import { authApi, publicApi } from '../services/api';
+import { Baggage } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { ShieldCheck, Cpu, Activity, User, ArrowRight, Plane, PhoneCall, QrCode, Luggage } from 'lucide-react';
+import { ShieldCheck, Cpu, Activity, User, ArrowRight, Plane, PhoneCall, QrCode, Luggage, Search } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
   const [loadingRole, setLoadingRole] = useState<string | null>(null);
+
+  // Public PNR lookup
+  const [pnrQuery, setPnrQuery] = useState('');
+  const [nameQuery, setNameQuery] = useState('');
+  const [pnrResults, setPnrResults] = useState<Baggage[] | null>(null);
+  const [pnrLoading, setPnrLoading] = useState(false);
+
+  const handlePnrLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pnrQuery.trim()) return;
+    setPnrLoading(true);
+    try {
+      const res = await publicApi.trackByPnr(pnrQuery, nameQuery);
+      setPnrResults(res.data);
+    } catch {
+      setPnrResults([]);
+    } finally {
+      setPnrLoading(false);
+    }
+  };
 
   const handleQuickLogin = async (username: string, rolePath: string) => {
     setQuickLoginError(null);
@@ -127,6 +148,71 @@ export const LandingPage: React.FC = () => {
             </>
           )}
         </div>
+      </section>
+
+      {/* Public PNR Bag Check (No Login Needed) */}
+      <section className="rounded-2xl bg-slate-900/70 border border-slate-800 p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Search className="w-4 h-4 text-cyan-400" />
+              <span>Quick Bag Check (No Login Required)</span>
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">Try PNR <code className="text-cyan-300">PRERNA777</code> or <code className="text-cyan-300">PNR882</code></p>
+          </div>
+
+          <form onSubmit={handlePnrLookup} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <input
+              type="text"
+              value={pnrQuery}
+              onChange={(e) => setPnrQuery(e.target.value)}
+              placeholder="Enter PNR (e.g. PRERNA777)"
+              required
+              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 font-mono uppercase"
+            />
+            <input
+              type="text"
+              value={nameQuery}
+              onChange={(e) => setNameQuery(e.target.value)}
+              placeholder="Name (optional)"
+              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100"
+            />
+            <button
+              type="submit"
+              disabled={pnrLoading}
+              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
+            >
+              {pnrLoading ? 'Checking...' : 'Check Bag'}
+            </button>
+          </form>
+        </div>
+
+        {pnrResults && (
+          pnrResults.length === 0 ? (
+            <div className="text-xs text-slate-400 border-t border-slate-800 pt-3">
+              No bags found for that PNR.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-800 pt-3">
+              {pnrResults.map((b) => (
+                <div key={b.baggageId} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-mono font-bold text-cyan-400">{b.baggageId}</div>
+                    <div className="text-slate-300 mt-0.5">
+                      {b.sourceAirportCode} → {b.destinationAirportCode} • Flight {b.currentFlightNumber}
+                    </div>
+                    <div className="text-slate-400 text-[11px]">
+                      At {b.currentAirportCode} ({b.currentCheckpointName}){b.claimBelt ? ` • Pickup: ${b.claimBelt}` : ''}
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 font-bold font-mono text-[11px]">
+                    {b.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )
+        )}
       </section>
 
       {/* Role Picker */}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { analyticsApi } from '../services/api';
 import { AnalyticsOverview } from '../types';
-import { Cpu, Activity, Sliders, AlertTriangle, Lightbulb, TrendingUp, BarChart3 } from 'lucide-react';
+import { Cpu, Activity, Lightbulb, TrendingUp, BarChart3, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
@@ -35,6 +35,28 @@ export const OperationsDashboard: React.FC = () => {
     fetchData();
   }, []);
 
+  const exportOpsReport = () => {
+    const lines = [
+      ['Metric', 'Value'],
+      ['Total Baggage Processed', String(overview?.totalBaggageProcessed || 0)],
+      ['Bags In Transit', String(overview?.bagsInTransit || 0)],
+      ['Delayed / Missing Bags', String(overview?.delayedBags || 0)],
+      ['Active Anomalies', String(overview?.activeAnomalies || 0)],
+      ['Critical Incidents', String(overview?.criticalIncidents || 0)],
+      ['Bottleneck Checkpoint', overview?.currentBottleneckCheckpoint || ''],
+      ['Bottleneck Utilization %', String(overview?.bottleneckUtilization || 0)],
+      ...(overview?.operationalRecommendations || []).map((r, i) => [`Recommendation ${i + 1}`, r]),
+    ];
+    const csv = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `airtrace-ops-handover-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) return <div className="py-12 text-center text-slate-400 text-sm">Loading airport operational intelligence...</div>;
 
   return (
@@ -49,7 +71,16 @@ export const OperationsDashboard: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">Throughput, checkpoint load, and delay recommendations.</p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={exportOpsReport}
+            className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-3.5 py-2.5 rounded-xl text-xs transition-colors"
+          >
+            <Download className="w-4 h-4 text-cyan-400" />
+            <span>Export Handover CSV</span>
+          </button>
+
           <Link
             to="/operations/digital-twin"
             className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"

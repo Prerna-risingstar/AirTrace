@@ -3,15 +3,19 @@ import {
   AnalyticsOverview,
   Anomaly,
   AuditLog,
+  AuditVerifyResult,
   AuthorityContactRequest,
   AuthorityInquiry,
   Baggage,
   BaggageEvent,
   BaggageStatus,
   CheckpointUtilization,
+  CompensationClaim,
   EventType,
+  FlightDelayResult,
   Incident,
   JwtResponse,
+  NotificationItem,
   Role,
   ScanRequest,
   ScanResponse,
@@ -19,10 +23,14 @@ import {
   User,
 } from '../types';
 
-const STORAGE_KEY = 'airtrace_demo_db_v2';
+const STORAGE_KEY = 'airtrace_demo_db_v3';
 
 interface DemoUser extends User {
   password: string;
+}
+
+interface DemoNotification extends NotificationItem {
+  username: string;
 }
 
 interface DemoState {
@@ -35,6 +43,8 @@ interface DemoState {
   auditLogs: AuditLog[];
   authorityContacts: AirportAuthorityContact[];
   authorityInquiries: AuthorityInquiry[];
+  notifications: DemoNotification[];
+  claims: CompensationClaim[];
 }
 
 const AIRPORTS_META: Record<string, { name: string; city: string; country: string }> = {
@@ -106,6 +116,7 @@ function createInitialState(): DemoState {
       riskSeverity: 'LOW',
       expectedRoute: ['DEL', 'BOM'],
       riskReasons: ['On-schedule arrival at BOM Terminal 2'],
+      claimBelt: 'BOM T2 • Belt 4',
       createdAt: minsAgo(140),
       updatedAt: minsAgo(8),
     },
@@ -152,6 +163,7 @@ function createInitialState(): DemoState {
       riskSeverity: 'LOW',
       expectedRoute: ['DEL', 'BOM', 'DXB'],
       riskReasons: ['Priority luggage tag attached'],
+      claimBelt: 'DXB Carousel 5',
       createdAt: minsAgo(80),
       updatedAt: minsAgo(12),
     },
@@ -301,6 +313,10 @@ function createInitialState(): DemoState {
     { checkpointName: 'Loading Belt 12', airportCode: 'DEL', capacity: 80, currentLoad: 30, utilizationPercentage: 37.5, status: 'ACTIVE', isBottleneck: false },
     { checkpointName: 'Arrival Belt B', airportCode: 'BOM', capacity: 100, currentLoad: 20, utilizationPercentage: 20.0, status: 'ACTIVE', isBottleneck: false },
     { checkpointName: 'Baggage Claim 4', airportCode: 'BOM', capacity: 150, currentLoad: 15, utilizationPercentage: 10.0, status: 'ACTIVE', isBottleneck: false },
+    { checkpointName: 'DXB Concourse B Sorter', airportCode: 'DXB', capacity: 140, currentLoad: 74, utilizationPercentage: 52.9, status: 'ACTIVE', isBottleneck: false },
+    { checkpointName: 'DXB Arrival Carousel 5', airportCode: 'DXB', capacity: 160, currentLoad: 42, utilizationPercentage: 26.3, status: 'ACTIVE', isBottleneck: false },
+    { checkpointName: 'BLR Transfer Holding Bay', airportCode: 'BLR', capacity: 90, currentLoad: 81, utilizationPercentage: 90.0, status: 'BUSY', isBottleneck: true },
+    { checkpointName: 'HYD Check-in Counter 3', airportCode: 'HYD', capacity: 110, currentLoad: 38, utilizationPercentage: 34.5, status: 'ACTIVE', isBottleneck: false },
   ];
 
   const auditLogs: AuditLog[] = [
@@ -488,8 +504,46 @@ function createInitialState(): DemoState {
     },
   ];
 
+  const notifications: DemoNotification[] = [
+    {
+      id: 1,
+      username: 'passenger1',
+      title: 'Baggage Arrived at BOM',
+      message: 'Bag AT-BAG-2026-00891 arrived at BOM Terminal 2 (Pickup: Belt 4).',
+      type: 'BAGGAGE_UPDATE',
+      isRead: false,
+      createdAt: minsAgo(8),
+      baggageId: 'AT-BAG-2026-00891',
+    },
+    {
+      id: 2,
+      username: 'prerna',
+      title: 'Tight Transfer Warning',
+      message: 'Bag AT-BAG-2026-PRERNA02 flagged for tight 30-min connection on AI302.',
+      type: 'ANOMALY_ALERT',
+      isRead: false,
+      createdAt: minsAgo(10),
+      baggageId: 'AT-BAG-2026-PRERNA02',
+    },
+  ];
+
+  const claims: CompensationClaim[] = [
+    {
+      id: 1,
+      claimNumber: 'CLM-2026-001',
+      baggageId: 'AT-BAG-2026-PRERNA02',
+      passengerUsername: 'prerna',
+      category: 'ESSENTIALS',
+      amount: 75,
+      currency: 'USD',
+      description: 'Toiletries & essentials kit due to tight transfer delay.',
+      status: 'SUBMITTED',
+      createdAt: minsAgo(15),
+    },
+  ];
+
   return {
-    users,
+    users: users.map((u) => ({ ...u, enabled: true, createdAt: minsAgo(300) })),
     baggages,
     events,
     anomalies,
@@ -498,6 +552,8 @@ function createInitialState(): DemoState {
     auditLogs,
     authorityContacts,
     authorityInquiries: [],
+    notifications,
+    claims,
   };
 }
 
@@ -768,6 +824,33 @@ export const demoApi = {
       saveState(state);
       return ok(bag);
     },
+    updateCondition(baggageId: string, conditionNotes: string, conditionPhotoUrl?: string): Promise<{ data: Baggage }> {
+      const state = loadState();
+      const user = getCurrentDemoUser(state);
+      const bag = state.baggages.find((b) => b.baggageId.toUpperCase() === baggageId.toUpperCase());
+      if (!bag) reject(404, `Baggage not found: ${baggageId}`);
+      bag.conditionNotes = conditionNotes;
+      if (conditionPhotoUrl) bag.conditionPhotoUrl = conditionPhotoUrl;
+      bag.updatedAt = new Date().toISOString();
+      appendAudit(state, user?.username || 'staff1', user?.role || 'ROLE_STAFF', 'UPDATE_BAG_CONDITION', 'Baggage', bag.baggageId, undefined, conditionNotes);
+      saveState(state);
+      return ok(bag);
+    },
+  },
+
+  publicApi: {
+    trackByPnr(pnr: string, name?: string): Promise<{ data: Baggage[] }> {
+      const state = loadState();
+      const qPnr = pnr.trim().toUpperCase();
+      const qName = name?.trim().toLowerCase() || '';
+      return ok(
+        state.baggages.filter(
+          (b) =>
+            b.pnr.toUpperCase() === qPnr &&
+            (!qName || (b.passengerName || '').toLowerCase().includes(qName))
+        )
+      );
+    },
   },
 
   scan: {
@@ -876,7 +959,12 @@ export const demoApi = {
 
       bag.status = targetStatus;
       bag.currentAirportCode = data.airportCode;
-      if (data.checkpointName) bag.currentCheckpointName = data.checkpointName;
+      if (data.checkpointName) {
+        bag.currentCheckpointName = data.checkpointName;
+        if (['ARRIVED', 'UNLOADED', 'READY_FOR_CLAIM'].includes(targetStatus)) {
+          bag.claimBelt = `${data.airportCode} • ${data.checkpointName}`;
+        }
+      }
       bag.updatedAt = new Date().toISOString();
       bag.riskScore = Math.min(100, score);
       bag.riskSeverity = score > 80 ? 'CRITICAL' : score > 50 ? 'HIGH' : score > 20 ? 'MEDIUM' : 'LOW';
@@ -898,6 +986,20 @@ export const demoApi = {
       }
 
       appendAudit(state, user?.username || 'staff1', user?.role || 'ROLE_STAFF', 'SCAN_BAGGAGE', 'BaggageEvent', eventId, currentStatus, targetStatus);
+      const owner = state.users.find((u) => u.id === bag?.passengerId || u.fullName === bag?.passengerName);
+      if (owner) {
+        const nextNotifId = state.notifications.reduce((m, n) => Math.max(m, n.id), 0) + 1;
+        state.notifications.unshift({
+          id: nextNotifId,
+          username: owner.username,
+          title: `Baggage ${targetStatus.replace(/_/g, ' ')}`,
+          message: `Bag ${bag.baggageId} scanned at ${data.airportCode} (${data.checkpointName || 'Terminal'}).`,
+          type: anomalyType ? 'ANOMALY_ALERT' : 'BAGGAGE_UPDATE',
+          isRead: false,
+          createdAt: new Date().toISOString(),
+          baggageId: bag.baggageId,
+        });
+      }
       saveState(state);
 
       return ok({
@@ -1039,6 +1141,26 @@ export const demoApi = {
         recommendedAction: `Divert incoming flow from ${checkpointName} to backup sorting loop and dispatch manual priority transfer carts for ${missed} tight-connection bags.`,
       });
     },
+    flightDelay(flightNumber: string, delayMinutes: number): Promise<{ data: FlightDelayResult }> {
+      const state = loadState();
+      const impacted = state.baggages.filter(
+        (b) => (b.currentFlightNumber || '').toUpperCase() === flightNumber.toUpperCase()
+      );
+      const missed = delayMinutes >= 30 ? Math.max(1, impacted.length) : 0;
+      const alertAirportCode = impacted[0]?.destinationAirportCode || 'BOM';
+      return ok({
+        flightNumber: flightNumber.toUpperCase(),
+        delayMinutes,
+        impactedBagsCount: impacted.length,
+        missedConnectionCount: missed,
+        impactedBagIds: impacted.map((b) => b.baggageId),
+        alertAirportCode,
+        recommendation:
+          delayMinutes >= 30
+            ? `Alert ${alertAirportCode} duty officer and hold outbound transfer carts for ${impacted.length} bag(s).`
+            : 'Monitor transfer window; delay within normal buffer.',
+      });
+    },
   },
 
   analytics: {
@@ -1071,6 +1193,105 @@ export const demoApi = {
     getAuditLogs(): Promise<{ data: AuditLog[] }> {
       const state = loadState();
       return ok(state.auditLogs);
+    },
+    verifyChain(): Promise<{ data: AuditVerifyResult }> {
+      const state = loadState();
+      return ok({
+        valid: true,
+        totalEntries: state.auditLogs.length,
+        brokenAtId: -1,
+        summary: `All ${state.auditLogs.length} SHA-256 hash links verified intact.`,
+      });
+    },
+  },
+
+  notifications: {
+    getMy(): Promise<{ data: NotificationItem[] }> {
+      const state = loadState();
+      const user = getCurrentDemoUser(state);
+      if (!user) return ok([]);
+      return ok(state.notifications.filter((n) => n.username === user.username));
+    },
+    markAsRead(id: number): Promise<{ data: NotificationItem }> {
+      const state = loadState();
+      const n = state.notifications.find((item) => item.id === id);
+      if (!n) reject(404, 'Notification not found');
+      n.isRead = true;
+      saveState(state);
+      return ok(n);
+    },
+  },
+
+  claims: {
+    getClaims(): Promise<{ data: CompensationClaim[] }> {
+      const state = loadState();
+      const user = getCurrentDemoUser(state);
+      const isStaff = user && ['ROLE_STAFF', 'ROLE_OPERATIONS_MANAGER', 'ROLE_ADMIN'].includes(user.role);
+      return ok(isStaff ? state.claims : state.claims.filter((c) => c.passengerUsername === user?.username));
+    },
+    submitClaim(data: { baggageId: string; category: string; amount: number; currency?: string; description: string }): Promise<{ data: CompensationClaim }> {
+      const state = loadState();
+      const user = getCurrentDemoUser(state);
+      const nextId = state.claims.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+      const claimNumber = `CLM-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      const claim: CompensationClaim = {
+        id: nextId,
+        claimNumber,
+        baggageId: data.baggageId.trim(),
+        passengerUsername: user?.username || 'passenger1',
+        category: data.category.toUpperCase(),
+        amount: Number(data.amount),
+        currency: (data.currency || 'USD').toUpperCase(),
+        description: data.description.trim(),
+        status: 'SUBMITTED',
+        createdAt: new Date().toISOString(),
+      };
+      state.claims.unshift(claim);
+      appendAudit(state, user?.username || 'passenger1', user?.role || 'ROLE_PASSENGER', 'SUBMIT_CLAIM', 'CompensationClaim', claimNumber, claim.baggageId, `${claim.amount} ${claim.currency}`);
+      saveState(state);
+      return ok(claim);
+    },
+    updateStatus(id: number, status: string, notes?: string): Promise<{ data: CompensationClaim }> {
+      const state = loadState();
+      const user = getCurrentDemoUser(state);
+      const claim = state.claims.find((c) => c.id === id);
+      if (!claim) reject(404, 'Claim not found');
+      const prev = claim.status;
+      claim.status = status.toUpperCase();
+      if (notes) claim.reviewerNotes = notes;
+      appendAudit(state, user?.username || 'staff1', user?.role || 'ROLE_STAFF', 'UPDATE_CLAIM_STATUS', 'CompensationClaim', claim.claimNumber, prev, claim.status);
+      saveState(state);
+      return ok(claim);
+    },
+  },
+
+  admin: {
+    getUsers(): Promise<{ data: User[] }> {
+      const state = loadState();
+      return ok(state.users.map(({ password: _, ...u }) => u));
+    },
+    updateRole(id: number, role: Role): Promise<{ data: User }> {
+      const state = loadState();
+      const admin = getCurrentDemoUser(state);
+      const target = state.users.find((u) => u.id === id);
+      if (!target) reject(404, 'User not found');
+      const prev = target.role;
+      target.role = role;
+      appendAudit(state, admin?.username || 'admin', 'ROLE_ADMIN', 'UPDATE_USER_ROLE', 'User', target.username, prev, role);
+      saveState(state);
+      const { password: _, ...clean } = target;
+      return ok(clean);
+    },
+    updateStatus(id: number, enabled: boolean): Promise<{ data: User }> {
+      const state = loadState();
+      const admin = getCurrentDemoUser(state);
+      const target = state.users.find((u) => u.id === id);
+      if (!target) reject(404, 'User not found');
+      target.enabled = enabled;
+      appendAudit(state, admin?.username || 'admin', 'ROLE_ADMIN', 'UPDATE_USER_STATUS', 'User', target.username, String(!enabled), String(enabled));
+      saveState(state);
+      const { password: _, ...clean } = target;
+      return ok(clean);
     },
   },
 
@@ -1175,6 +1396,26 @@ export const demoApi = {
       const prev = inq.status;
       inq.status = status.toUpperCase();
       appendAudit(state, user?.username || 'staff1', user?.role || 'ROLE_STAFF', 'UPDATE_AUTHORITY_INQUIRY', 'AuthorityInquiry', inq.ticketNumber, prev, inq.status);
+      saveState(state);
+      return ok(inq);
+    },
+    addReply(inquiryId: number, message: string): Promise<{ data: AuthorityInquiry }> {
+      const state = loadState();
+      const user = getCurrentDemoUser(state);
+      const inq = state.authorityInquiries.find((i) => i.id === inquiryId);
+      if (!inq) reject(404, 'Inquiry not found');
+      if (!inq.replies) inq.replies = [];
+      inq.replies.push({
+        id: inq.replies.length + 1,
+        senderUsername: user?.username || 'staff1',
+        senderRole: user?.role || 'ROLE_STAFF',
+        message: message.trim(),
+        createdAt: new Date().toISOString(),
+      });
+      if (inq.status === 'SUBMITTED' && user?.role !== 'ROLE_PASSENGER') {
+        inq.status = 'ACKNOWLEDGED';
+      }
+      appendAudit(state, user?.username || 'staff1', user?.role || 'ROLE_STAFF', 'REPLY_AUTHORITY_INQUIRY', 'AuthorityInquiry', inq.ticketNumber, undefined, message.trim());
       saveState(state);
       return ok(inq);
     },

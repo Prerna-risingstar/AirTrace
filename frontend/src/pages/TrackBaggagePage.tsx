@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { baggageApi, scanApi } from '../services/api';
 import { Baggage, BaggageEvent } from '../types';
-import { Luggage, MapPin, AlertTriangle, ShieldCheck, ArrowLeft, Clock, Activity, Play, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Luggage, MapPin, AlertTriangle, ShieldCheck, ArrowLeft, Clock, Activity, Play, CheckCircle2, RotateCcw, QrCode, Camera } from 'lucide-react';
 import { ReplayJourneyModal } from '../components/common/ReplayJourneyModal';
 import { AirportAuthorityContactsPanel } from '../components/common/AirportAuthorityContactsPanel';
+import { BagTagModal } from '../components/common/BagTagModal';
 
 export const TrackBaggagePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -12,6 +13,7 @@ export const TrackBaggagePage: React.FC = () => {
   const [events, setEvents] = useState<BaggageEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [showReplay, setShowReplay] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
 
   // Verify Journey Modal State
   const [verifyResult, setVerifyResult] = useState<any | null>(null);
@@ -60,7 +62,15 @@ export const TrackBaggagePage: React.FC = () => {
           <span>Back to Passenger Dashboard</span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => setShowQrModal(true)}
+            className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold px-4 py-2 rounded-xl text-xs border border-slate-700"
+          >
+            <QrCode className="w-4 h-4 text-cyan-400" />
+            <span>QR Bag Tag</span>
+          </button>
+
           <button
             onClick={handleVerifyJourney}
             disabled={verifying}
@@ -89,7 +99,10 @@ export const TrackBaggagePage: React.FC = () => {
                 {baggage.status}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1">Passenger: {baggage.passengerName} • PNR: {baggage.pnr}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Passenger: {baggage.passengerName} • PNR: {baggage.pnr}
+              {baggage.claimBelt && <span className="ml-2 text-emerald-400 font-semibold">• Pickup: {baggage.claimBelt}</span>}
+            </p>
           </div>
 
           <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 flex items-center gap-6">
@@ -121,6 +134,24 @@ export const TrackBaggagePage: React.FC = () => {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* Staff Condition / Photo Proof */}
+        {(baggage.conditionNotes || baggage.conditionPhotoUrl) && (
+          <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+              <Camera className="w-4 h-4" />
+              <span>Staff Condition &amp; Recovery Proof</span>
+            </h4>
+            {baggage.conditionNotes && <p className="text-xs text-slate-200">{baggage.conditionNotes}</p>}
+            {baggage.conditionPhotoUrl && (
+              <img
+                src={baggage.conditionPhotoUrl}
+                alt="Baggage condition proof"
+                className="max-h-48 rounded-lg border border-slate-700"
+              />
+            )}
           </div>
         )}
 
@@ -160,6 +191,8 @@ export const TrackBaggagePage: React.FC = () => {
         isOpen={showReplay}
         onClose={() => setShowReplay(false)}
       />
+
+      <BagTagModal baggage={showQrModal ? baggage : null} onClose={() => setShowQrModal(false)} />
 
       {/* Direct Airport Authority Contacts for this Baggage Route */}
       <AirportAuthorityContactsPanel

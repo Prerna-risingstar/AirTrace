@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { simulationApi } from '../services/api';
-import { Activity, Play, AlertTriangle, ShieldCheck, Cpu, Sliders, CheckCircle2 } from 'lucide-react';
+import { FlightDelayResult } from '../types';
+import { Activity, Play, Sliders, Clock } from 'lucide-react';
 
 export const SimulationLabPage: React.FC = () => {
   const [selectedScenario, setSelectedScenario] = useState('NORMAL_JOURNEY');
@@ -12,6 +13,24 @@ export const SimulationLabPage: React.FC = () => {
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [whatIfResult, setWhatIfResult] = useState<any | null>(null);
   const [whatIfLoading, setWhatIfLoading] = useState(false);
+
+  // Flight Delay Ripple State
+  const [delayFlight, setDelayFlight] = useState('AI302');
+  const [delayMins, setDelayMins] = useState(45);
+  const [delayResult, setDelayResult] = useState<FlightDelayResult | null>(null);
+  const [delayLoading, setDelayLoading] = useState(false);
+
+  const handleRunFlightDelay = async () => {
+    setDelayLoading(true);
+    try {
+      const res = await simulationApi.runFlightDelay(delayFlight, delayMins);
+      setDelayResult(res.data);
+    } catch (err) {
+      console.error('Flight delay error', err);
+    } finally {
+      setDelayLoading(false);
+    }
+  };
 
   const handleRunScenario = async () => {
     setSimLoading(true);
@@ -187,6 +206,63 @@ export const SimulationLabPage: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Section 3: Flight Delay Ripple Effect */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-xl">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Clock className="w-5 h-5 text-amber-400" />
+            <span>Live Flight Delay Ripple Simulator</span>
+          </h3>
+          <span className="text-xs font-mono text-amber-400">Connection Impact</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Flight Number</label>
+            <select
+              value={delayFlight}
+              onChange={(e) => setDelayFlight(e.target.value)}
+              className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 font-mono"
+            >
+              <option value="AI302">AI302 (DEL → BOM)</option>
+              <option value="EK569">EK569 (BLR → DXB)</option>
+              <option value="UK955">UK955 (DEL → BOM)</option>
+              <option value="6E1402">6E1402 (HYD → DXB)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Delay (Minutes)</label>
+            <input
+              type="number"
+              min={5}
+              value={delayMins}
+              onChange={(e) => setDelayMins(Number(e.target.value))}
+              className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 font-mono"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleRunFlightDelay}
+            disabled={delayLoading}
+            className="py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase rounded-xl"
+          >
+            {delayLoading ? 'Calculating...' : 'Simulate Flight Delay'}
+          </button>
+        </div>
+
+        {delayResult && (
+          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+            <div className="font-bold text-amber-400">
+              {delayResult.flightNumber} delayed {delayResult.delayMinutes}m — Impacted Bags: {delayResult.impactedBagsCount} • Missed Connections: {delayResult.missedConnectionCount}
+            </div>
+            {delayResult.impactedBagIds.length > 0 && (
+              <div className="font-mono text-cyan-400">Bags: {delayResult.impactedBagIds.join(', ')}</div>
+            )}
+            <p className="text-slate-300">{delayResult.recommendation}</p>
+          </div>
+        )}
       </div>
     </div>
   );

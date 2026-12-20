@@ -43,6 +43,12 @@ public class DataSeeder implements CommandLineRunner {
     private AirportAuthorityContactRepository authorityContactRepository;
 
     @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private CompensationClaimRepository compensationClaimRepository;
+
+    @Autowired
     private PasswordEncoder encoder;
 
     @Autowired
@@ -110,6 +116,8 @@ public class DataSeeder implements CommandLineRunner {
         Terminal delT3 = terminalRepository.save(Terminal.builder().airport(del).name("Terminal 3").code("T3").build());
         Terminal bomT2 = terminalRepository.save(Terminal.builder().airport(bom).name("Terminal 2").code("T2").build());
         Terminal dxbT3 = terminalRepository.save(Terminal.builder().airport(dxb).name("Terminal 3").code("T3").build());
+        Terminal blrT2 = terminalRepository.save(Terminal.builder().airport(blr).name("Terminal 2").code("T2").build());
+        Terminal hydT1 = terminalRepository.save(Terminal.builder().airport(hyd).name("Main Terminal").code("T1").build());
 
         // 4. Checkpoints
         Checkpoint checkin1 = checkpointRepository.save(Checkpoint.builder().airport(del).terminal(delT3).name("Check-in Desk 01").type(CheckpointType.CHECK_IN).status(CheckpointStatus.ACTIVE).capacity(120).currentLoad(45).processingRate(110.0).build());
@@ -118,6 +126,10 @@ public class DataSeeder implements CommandLineRunner {
         Checkpoint loading12 = checkpointRepository.save(Checkpoint.builder().airport(del).terminal(delT3).name("Loading Belt 12").type(CheckpointType.LOADING).status(CheckpointStatus.ACTIVE).capacity(80).currentLoad(30).processingRate(90.0).build());
         Checkpoint arrivalB = checkpointRepository.save(Checkpoint.builder().airport(bom).terminal(bomT2).name("Arrival Belt B").type(CheckpointType.ARRIVAL).status(CheckpointStatus.ACTIVE).capacity(100).currentLoad(20).processingRate(100.0).build());
         Checkpoint claim4 = checkpointRepository.save(Checkpoint.builder().airport(bom).terminal(bomT2).name("Baggage Claim 4").type(CheckpointType.BAGGAGE_CLAIM).status(CheckpointStatus.ACTIVE).capacity(150).currentLoad(15).processingRate(120.0).build());
+        checkpointRepository.save(Checkpoint.builder().airport(dxb).terminal(dxbT3).name("DXB Concourse B Sorter").type(CheckpointType.SORTING).status(CheckpointStatus.ACTIVE).capacity(140).currentLoad(74).processingRate(120.0).build());
+        checkpointRepository.save(Checkpoint.builder().airport(dxb).terminal(dxbT3).name("DXB Arrival Carousel 5").type(CheckpointType.BAGGAGE_CLAIM).status(CheckpointStatus.ACTIVE).capacity(160).currentLoad(42).processingRate(130.0).build());
+        checkpointRepository.save(Checkpoint.builder().airport(blr).terminal(blrT2).name("BLR Transfer Holding Bay").type(CheckpointType.SORTING).status(CheckpointStatus.BUSY).capacity(90).currentLoad(81).processingRate(65.0).build());
+        checkpointRepository.save(Checkpoint.builder().airport(hyd).terminal(hydT1).name("HYD Check-in Counter 3").type(CheckpointType.CHECK_IN).status(CheckpointStatus.ACTIVE).capacity(110).currentLoad(38).processingRate(105.0).build());
 
         // 5. Flights
         LocalDateTime now = LocalDateTime.now();
@@ -142,7 +154,54 @@ public class DataSeeder implements CommandLineRunner {
                 .priorityLevel(SeverityLevel.CRITICAL)
                 .riskScore(10)
                 .riskSeverity(SeverityLevel.LOW)
+                .claimBelt("DXB Carousel 5")
                 .riskReasonsJson("[\"Priority luggage tag attached\"]")
+                .build());
+
+        baggageRepository.save(Baggage.builder()
+                .baggageId("AT-BAG-2026-00891")
+                .passenger(passenger1)
+                .pnr("PNR882")
+                .type(BaggageType.STANDARD)
+                .weight(18.4)
+                .sourceAirport(del)
+                .destinationAirport(bom)
+                .currentAirport(bom)
+                .currentCheckpoint(arrivalB)
+                .currentFlight(flight1)
+                .status(BaggageStatus.ARRIVED)
+                .expectedRouteJson("[\"DEL\",\"BOM\"]")
+                .priorityScore(55)
+                .priorityLevel(SeverityLevel.MEDIUM)
+                .riskScore(10)
+                .riskSeverity(SeverityLevel.LOW)
+                .claimBelt("BOM T2 • Belt 4")
+                .riskReasonsJson("[\"On-schedule arrival at BOM Terminal 2\"]")
+                .build());
+
+        notificationRepository.save(Notification.builder()
+                .user(passenger1)
+                .title("Baggage Arrived at BOM")
+                .message("Bag AT-BAG-2026-00891 arrived at BOM Terminal 2 (Pickup: Belt 4).")
+                .type("BAGGAGE_UPDATE")
+                .build());
+
+        notificationRepository.save(Notification.builder()
+                .user(prerna)
+                .title("Tight Transfer Warning")
+                .message("Bag AT-BAG-2026-PRERNA02 flagged for tight 30-min connection on AI302.")
+                .type("ANOMALY_ALERT")
+                .build());
+
+        compensationClaimRepository.save(CompensationClaim.builder()
+                .claimNumber("CLM-2026-001")
+                .baggageId("AT-BAG-2026-PRERNA02")
+                .passengerUsername("prerna")
+                .category("ESSENTIALS")
+                .amount(75.0)
+                .currency("USD")
+                .description("Toiletries & essentials kit due to tight transfer delay.")
+                .status("SUBMITTED")
                 .build());
 
         Baggage prernaBag2 = baggageRepository.save(Baggage.builder()

@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { baggageApi } from '../services/api';
 import { Baggage } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { Luggage, CheckCircle2, Clock, AlertTriangle, ArrowRight, Plus, MapPin, Plane, User, PhoneCall } from 'lucide-react';
+import { Luggage, CheckCircle2, Clock, AlertTriangle, ArrowRight, Plus, MapPin, Plane, User, PhoneCall, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BagTagModal } from '../components/common/BagTagModal';
 
 export const PassengerDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -18,6 +19,7 @@ export const PassengerDashboard: React.FC = () => {
   const [destCode, setDestCode] = useState('DXB');
   const [flightNo, setFlightNo] = useState('AI302');
   const [showRegModal, setShowRegModal] = useState(false);
+  const [qrBag, setQrBag] = useState<Baggage | null>(null);
 
   const fetchMyBaggage = async () => {
     try {
@@ -291,24 +293,34 @@ export const PassengerDashboard: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Plane className="w-4 h-4 text-indigo-400" />
                   <span>
-                    Assigned Flight: <strong className="text-white">{bag.currentFlightNumber || 'AI302'}</strong>
+                    Flight: <strong className="text-white">{bag.currentFlightNumber || 'AI302'}</strong>
+                    {bag.claimBelt && <span className="ml-2 text-emerald-400 font-semibold">• Pickup: {bag.claimBelt}</span>}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center flex-wrap gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setQrBag(bag)}
+                    className="text-slate-200 hover:text-cyan-300 font-semibold inline-flex items-center gap-1"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>QR Tag</span>
+                  </button>
+
                   <Link
                     to="/passenger/airport-contacts"
                     className="text-amber-400 hover:text-amber-300 font-semibold inline-flex items-center gap-1"
                   >
                     <PhoneCall className="w-3.5 h-3.5" />
-                    <span>Contact Airport Authority</span>
+                    <span>Airport Help</span>
                   </Link>
 
                   <Link
                     to={`/passenger/baggage/${bag.baggageId}`}
                     className="text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-1"
                   >
-                    <span>Detailed History</span>
+                    <span>History</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -317,6 +329,8 @@ export const PassengerDashboard: React.FC = () => {
           ))}
         </div>
       )}
+
+      <BagTagModal baggage={qrBag} onClose={() => setQrBag(null)} />
     </div>
   );
 };

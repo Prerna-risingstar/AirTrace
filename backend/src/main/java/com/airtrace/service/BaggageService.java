@@ -186,6 +186,19 @@ public class BaggageService {
     }
 
     @Transactional
+    public BaggageDto updateCondition(String baggageId, String conditionNotes, String conditionPhotoUrl, String staffUsername) {
+        Baggage baggage = baggageRepository.findByBaggageId(baggageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Baggage not found: " + baggageId));
+        baggage.setConditionNotes(conditionNotes);
+        if (conditionPhotoUrl != null && !conditionPhotoUrl.isBlank()) {
+            baggage.setConditionPhotoUrl(conditionPhotoUrl);
+        }
+        Baggage updated = baggageRepository.save(baggage);
+        auditService.logAction(staffUsername, "ROLE_STAFF", "UPDATE_BAG_CONDITION", "Baggage", baggageId, null, conditionNotes, null);
+        return mapToDto(updated);
+    }
+
+    @Transactional
     public BaggageDto reportMissing(String baggageId, String lastKnownLocation, String description) {
         Baggage baggage = baggageRepository.findByBaggageId(baggageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Baggage not found: " + baggageId));
@@ -232,6 +245,9 @@ public class BaggageService {
                 .riskSeverity(b.getRiskSeverity())
                 .expectedRoute(route)
                 .riskReasons(riskReasons)
+                .claimBelt(b.getClaimBelt())
+                .conditionNotes(b.getConditionNotes())
+                .conditionPhotoUrl(b.getConditionPhotoUrl())
                 .createdAt(b.getCreatedAt())
                 .updatedAt(b.getUpdatedAt())
                 .build();

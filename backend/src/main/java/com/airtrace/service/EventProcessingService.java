@@ -52,6 +52,9 @@ public class EventProcessingService {
     private AuditService auditService;
 
     @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @Transactional
@@ -124,7 +127,12 @@ public class EventProcessingService {
         // Update Baggage entity current location and state
         baggage.setStatus(targetStatus);
         baggage.setCurrentAirport(airport);
-        if (checkpoint != null) baggage.setCurrentCheckpoint(checkpoint);
+        if (checkpoint != null) {
+            baggage.setCurrentCheckpoint(checkpoint);
+            if (targetStatus == BaggageStatus.ARRIVED || targetStatus == BaggageStatus.UNLOADED || targetStatus == BaggageStatus.READY_FOR_CLAIM) {
+                baggage.setClaimBelt(checkpoint.getName());
+            }
+        }
         if (flight != null) baggage.setCurrentFlight(flight);
 
         // Update checkpoint load if applicable
@@ -142,6 +150,20 @@ public class EventProcessingService {
         baggageRepository.save(baggage);
 
         auditService.logAction(staffUsername != null ? staffUsername : "SCANNER_SIM", "STAFF", "SCANNED", "Baggage", baggage.getBaggageId(), previousStatus.name(), targetStatus.name(), null);
+
+        if (baggage.getPassenger() != null) {
+            notificationRepository.save(Notification.builder()
+                    .user(baggage.getPassenger())
+                    .baggage(baggage)
+                    .title("Baggage " + targetStatus.name().replace("_", " "))
+                    .message(String.format("Bag %s scanned at %s (%s). Status: %s",
+                            baggage.getBaggageId(),
+                            airport.getCode(),
+                            checkpoint != null ? checkpoint.getName() : "Terminal",
+                            targetStatus.name()))
+                    .type(!detectedAnomalies.isEmpty() ? "ANOMALY_ALERT" : "BAGGAGE_UPDATE")
+                    .build());
+        }
 
         List<String> riskReasons = new ArrayList<>();
         try {

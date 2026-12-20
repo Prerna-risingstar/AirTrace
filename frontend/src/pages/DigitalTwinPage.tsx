@@ -6,6 +6,7 @@ import { Cpu, Activity, AlertTriangle, ArrowRight, ShieldCheck, Info } from 'luc
 export const DigitalTwinPage: React.FC = () => {
   const [checkpoints, setCheckpoints] = useState<CheckpointUtilization[]>([]);
   const [selectedNode, setSelectedNode] = useState<CheckpointUtilization | null>(null);
+  const [airportFilter, setAirportFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,18 +24,45 @@ export const DigitalTwinPage: React.FC = () => {
     fetchNodes();
   }, []);
 
+  const visibleCheckpoints = airportFilter === 'ALL'
+    ? checkpoints
+    : checkpoints.filter((c) => c.airportCode === airportFilter);
+
   if (loading) return <div className="py-12 text-center text-slate-400 text-sm">Initializing 2D Digital Twin graph...</div>;
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-3">
-          <Cpu className="w-7 h-7 text-cyan-400" />
-          <span>2D Airport Baggage Conveyor Digital Twin</span>
-        </h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Real-time node graph visualization of airport checkpoint capacities, queue lengths &amp; bottleneck indicators.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+            <Cpu className="w-6 h-6 text-cyan-400" />
+            <span>Conveyor Map</span>
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            Switch between airports to inspect checkpoint capacity and bottlenecks.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {['ALL', 'DEL', 'BOM', 'DXB', 'BLR', 'HYD'].map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => {
+                setAirportFilter(code);
+                const first = code === 'ALL' ? checkpoints[0] : checkpoints.find((c) => c.airportCode === code);
+                if (first) setSelectedNode(first);
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                airportFilter === code
+                  ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
+                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              {code}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* 2D Airport Checkpoint Node Graph Flow */}
@@ -49,7 +77,7 @@ export const DigitalTwinPage: React.FC = () => {
 
         {/* Horizontal Node Flow Pipeline */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
-          {checkpoints.map((cp, idx) => {
+          {visibleCheckpoints.map((cp) => {
             const isSelected = selectedNode?.checkpointName === cp.checkpointName;
             return (
               <div

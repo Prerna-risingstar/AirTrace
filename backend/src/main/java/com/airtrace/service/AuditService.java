@@ -11,6 +11,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -46,6 +48,42 @@ public class AuditService {
                 .build();
 
         return auditLogRepository.save(log);
+    }
+
+    public Map<String, Object> verifyChain() {
+        List<AuditLog> logs = auditLogRepository.findAllByOrderByIdAsc();
+        String prevHash = "GENESIS_HASH_AIRTRACE";
+        boolean valid = true;
+        Long brokenAtId = null;
+
+        for (AuditLog log : logs) {
+            String raw = String.format("%s|%s|%s|%s|%s|%s|%s|%s|%s",
+                    prevHash,
+                    log.getUsername(),
+                    log.getUserRole(),
+                    log.getAction(),
+                    log.getEntityName(),
+                    log.getEntityId(),
+                    log.getTimestamp(),
+                    log.getPreviousValue(),
+                    log.getNewValue());
+            String expected = calculateSha256(raw);
+            if (!expected.equals(log.getHashChain())) {
+                valid = false;
+                brokenAtId = log.getId();
+                break;
+            }
+            prevHash = log.getHashChain();
+        }
+
+        return Map.of(
+                "valid", valid,
+                "totalEntries", logs.size(),
+                "brokenAtId", brokenAtId != null ? brokenAtId : -1,
+                "summary", valid
+                        ? "All " + logs.size() + " SHA-256 hash links verified intact."
+                        : "Hash chain mismatch detected at entry #" + brokenAtId
+        );
     }
 
     private String calculateSha256(String input) {

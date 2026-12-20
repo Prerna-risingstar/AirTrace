@@ -67,7 +67,46 @@ public class SimulationService {
         private int affectedBaggageCount;
         private int delayedBaggageCount;
         private int missedConnectionsCount;
-        private String recommendedAction;
+        @Builder.Default
+        private String recommendedAction = "";
+    }
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class FlightDelayResult {
+        private String flightNumber;
+        private int delayMinutes;
+        private int impactedBagsCount;
+        private int missedConnectionCount;
+        private List<String> impactedBagIds;
+        private String alertAirportCode;
+        private String recommendation;
+    }
+
+    public FlightDelayResult simulateFlightDelay(String flightNumber, int delayMinutes) {
+        List<Baggage> onFlight = baggageRepository.findAll().stream()
+                .filter(b -> b.getCurrentFlight() != null && b.getCurrentFlight().getFlightNumber().equalsIgnoreCase(flightNumber))
+                .toList();
+        List<String> impactedIds = onFlight.stream().map(Baggage::getBaggageId).toList();
+        int missed = delayMinutes >= 30 ? Math.max(1, onFlight.size()) : 0;
+        String alertAirport = onFlight.stream()
+                .findFirst()
+                .map(b -> b.getDestinationAirport() != null ? b.getDestinationAirport().getCode() : "BOM")
+                .orElse("BOM");
+
+        return FlightDelayResult.builder()
+                .flightNumber(flightNumber.toUpperCase())
+                .delayMinutes(delayMinutes)
+                .impactedBagsCount(onFlight.size())
+                .missedConnectionCount(missed)
+                .impactedBagIds(impactedIds)
+                .alertAirportCode(alertAirport)
+                .recommendation(delayMinutes >= 30
+                        ? "Alert " + alertAirport + " duty officer and hold outbound transfer carts for " + onFlight.size() + " bag(s)."
+                        : "Monitor transfer window; delay within normal buffer.")
+                .build();
     }
 
     @Transactional

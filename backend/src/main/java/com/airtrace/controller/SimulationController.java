@@ -43,4 +43,11 @@ public class SimulationController {
             @RequestParam(value = "durationMinutes", defaultValue = "30") int durationMinutes) {
         return ResponseEntity.ok(simulationService.runWhatIfDisruption(checkpointName, durationMinutes));
     }
+
+    @PostMapping("/flight-delay")
+    public ResponseEntity<SimulationService.FlightDelayResult> simulateFlightDelay(
+            @RequestParam("flightNumber") String flightNumber,
+            @RequestParam(value = "delayMinutes", defaultValue = "45") int delayMinutes) {
+        return ResponseEntity.ok(simulationService.simulateFlightDelay(flightNumber, delayMinutes));
+    }
 }

@@ -48,6 +48,8 @@ export interface User {
   email: string;
   fullName: string;
   role: Role;
+  enabled?: boolean;
+  createdAt?: string;
 }
 
 export interface JwtResponse {
@@ -80,6 +82,9 @@ export interface Baggage {
   riskSeverity: SeverityLevel;
   expectedRoute: string[];
   riskReasons: string[];
+  claimBelt?: string;
+  conditionNotes?: string;
+  conditionPhotoUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -211,6 +216,14 @@ export interface AuthorityContactRequest {
   message: string;
 }
 
+export interface AuthorityInquiryReply {
+  id: number;
+  senderUsername: string;
+  senderRole: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface AuthorityInquiry {
   id: number;
   ticketNumber: string;
@@ -228,4 +241,46 @@ export interface AuthorityInquiry {
   message: string;
   status: string;
   createdAt: string;
+  replies?: AuthorityInquiryReply[];
+}
+
+export interface NotificationItem {
+  id: number;
+  title: string;
+  message: string;
+  type: string;
+  isRead: boolean;
+  createdAt: string;
+  baggageId?: string;
+}
+
+export interface CompensationClaim {
+  id: number;
+  claimNumber: string;
+  baggageId: string;
+  passengerUsername: string;
+  category: 'ESSENTIALS' | 'CLOTHING' | 'TRANSPORT' | 'DAMAGE' | string;
+  amount: number;
+  currency: string;
+  description: string;
+  status: 'SUBMITTED' | 'APPROVED' | 'PAID' | 'REJECTED' | string;
+  reviewerNotes?: string;
+  createdAt: string;
+}
+
+export interface AuditVerifyResult {
+  valid: boolean;
+  totalEntries: number;
+  brokenAtId: number;
+  summary: string;
+}
+
+export interface FlightDelayResult {
+  flightNumber: string;
+  delayMinutes: number;
+  impactedBagsCount: number;
+  missedConnectionCount: number;
+  impactedBagIds: string[];
+  alertAirportCode: string;
+  recommendation: string;
 }

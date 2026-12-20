@@ -75,4 +75,14 @@ public class AirportAuthorityController {
         String role = auth.getAuthorities().stream().findFirst().map(Object::toString).orElse("ROLE_STAFF");
         return ResponseEntity.ok(authorityService.updateInquiryStatus(id, status, auth.getName(), role));
     }
+
+    @PostMapping("/inquiries/{id}/reply")
+    public ResponseEntity<AuthorityInquiryDto> replyToInquiry(
+            @PathVariable("id") Long id,
+            @RequestBody java.util.Map<String, String> body) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String role = auth.getAuthorities().stream().findFirst().map(Object::toString).orElse("ROLE_PASSENGER");
+        String message = body.getOrDefault("message", "");
+        return ResponseEntity.ok(authorityService.addReply(id, message, auth.getName(), role));
+    }
 }

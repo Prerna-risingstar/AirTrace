@@ -3,6 +3,7 @@ package com.airtrace.dto;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -25,4 +26,5 @@ public class AuthorityInquiryDto {
     private String message;
     private String status;
     private LocalDateTime createdAt;
+    private List<AuthorityInquiryReplyDto> replies;
 }
