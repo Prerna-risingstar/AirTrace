@@ -6,6 +6,7 @@ import { Luggage, MapPin, AlertTriangle, ShieldCheck, ArrowLeft, Clock, Activity
 import { ReplayJourneyModal } from '../components/common/ReplayJourneyModal';
 import { AirportAuthorityContactsPanel } from '../components/common/AirportAuthorityContactsPanel';
 import { BagTagModal } from '../components/common/BagTagModal';
+import { ArrivalBeltLocator } from '../components/common/ArrivalBeltLocator';
 
 export const TrackBaggagePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -118,6 +119,9 @@ export const TrackBaggagePage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Arrival Conveyor Belt Locator */}
+        <ArrivalBeltLocator baggage={baggage} />
 
         {/* Explainable Risk Reasons Breakdown */}
         {baggage.riskReasons && baggage.riskReasons.length > 0 && (

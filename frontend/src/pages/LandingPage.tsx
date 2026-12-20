@@ -202,8 +202,13 @@ export const LandingPage: React.FC = () => {
                       {b.sourceAirportCode} → {b.destinationAirportCode} • Flight {b.currentFlightNumber}
                     </div>
                     <div className="text-slate-400 text-[11px]">
-                      At {b.currentAirportCode} ({b.currentCheckpointName}){b.claimBelt ? ` • Pickup: ${b.claimBelt}` : ''}
+                      At {b.currentAirportCode} ({b.currentCheckpointName})
                     </div>
+                    {b.claimBelt && (
+                      <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+                        <span>Conveyor Belt: {b.claimBelt}</span>
+                      </div>
+                    )}
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 font-bold font-mono text-[11px]">
                     {b.status}

@@ -287,13 +287,31 @@ export const ScannerSimulatorPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Checkpoint</label>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Checkpoint / Conveyor Belt</label>
             <input
               type="text"
               value={checkpointName}
               onChange={(e) => setCheckpointName(e.target.value)}
               className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100"
             />
+            {['ARRIVED', 'UNLOADED', 'CLAIMED'].includes(eventType) && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {['Belt 1', 'Belt 2', 'Belt 3', 'Belt 4', 'Carousel 5'].map((belt) => (
+                  <button
+                    key={belt}
+                    type="button"
+                    onClick={() => setCheckpointName(belt)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      checkpointName === belt
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                        : 'bg-slate-950 border-slate-700 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {belt}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>

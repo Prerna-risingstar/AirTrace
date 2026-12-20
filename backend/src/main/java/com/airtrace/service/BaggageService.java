@@ -100,6 +100,15 @@ public class BaggageService {
             routeJson = "[\"" + sourceAirport.getCode() + "\",\"" + destAirport.getCode() + "\"]";
         }
 
+        String defaultClaimBelt = switch (destAirport.getCode()) {
+            case "DEL" -> "DEL T3 • Belt 2";
+            case "BOM" -> "BOM T2 • Belt 4";
+            case "DXB" -> "DXB T3 • Carousel 5";
+            case "BLR" -> "BLR T2 • Belt 1";
+            case "HYD" -> "HYD T1 • Belt 3";
+            default -> destAirport.getCode() + " • Belt 1";
+        };
+
         Baggage baggage = Baggage.builder()
                 .baggageId(baggageId)
                 .passenger(passenger)
@@ -112,6 +121,7 @@ public class BaggageService {
                 .currentFlight(flight)
                 .status(BaggageStatus.CREATED)
                 .expectedRouteJson(routeJson)
+                .claimBelt(defaultClaimBelt)
                 .priorityScore(15)
                 .priorityLevel(SeverityLevel.LOW)
                 .riskScore(0)

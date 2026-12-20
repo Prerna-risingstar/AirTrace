@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Luggage, CheckCircle2, Clock, AlertTriangle, ArrowRight, Plus, MapPin, Plane, User, PhoneCall, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BagTagModal } from '../components/common/BagTagModal';
+import { ArrivalBeltLocator } from '../components/common/ArrivalBeltLocator';
 
 export const PassengerDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -314,6 +315,9 @@ export const PassengerDashboard: React.FC = () => {
                   })}
                 </div>
               </div>
+
+              {/* Arrival Conveyor Belt Locator */}
+              <ArrivalBeltLocator baggage={bag} />
 
               {/* Location & Flight Banner */}
               <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-950/60 rounded-xl border border-slate-800 text-xs text-slate-300">

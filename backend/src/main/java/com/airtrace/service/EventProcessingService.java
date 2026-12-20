@@ -129,8 +129,11 @@ public class EventProcessingService {
         baggage.setCurrentAirport(airport);
         if (checkpoint != null) {
             baggage.setCurrentCheckpoint(checkpoint);
-            if (targetStatus == BaggageStatus.ARRIVED || targetStatus == BaggageStatus.UNLOADED || targetStatus == BaggageStatus.READY_FOR_CLAIM) {
-                baggage.setClaimBelt(checkpoint.getName());
+        }
+        if (targetStatus == BaggageStatus.ARRIVED || targetStatus == BaggageStatus.UNLOADED || targetStatus == BaggageStatus.READY_FOR_CLAIM || targetStatus == BaggageStatus.CLAIMED) {
+            String beltLabel = checkpoint != null ? checkpoint.getName() : req.getCheckpointName();
+            if (beltLabel != null && !beltLabel.isBlank()) {
+                baggage.setClaimBelt(airport.getCode() + " • " + beltLabel);
             }
         }
         if (flight != null) baggage.setCurrentFlight(flight);

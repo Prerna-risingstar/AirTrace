@@ -23,7 +23,7 @@ import {
   User,
 } from '../types';
 
-const STORAGE_KEY = 'airtrace_demo_db_v3';
+const STORAGE_KEY = 'airtrace_demo_db_v4';
 
 interface DemoUser extends User {
   password: string;
@@ -140,6 +140,7 @@ function createInitialState(): DemoState {
       riskSeverity: 'MEDIUM',
       expectedRoute: ['BLR', 'DXB'],
       riskReasons: ['Fragile handling delay (+20)'],
+      claimBelt: 'DXB T3 • Carousel 2',
       createdAt: minsAgo(95),
       updatedAt: minsAgo(18),
     },
@@ -187,6 +188,7 @@ function createInitialState(): DemoState {
       riskSeverity: 'HIGH',
       expectedRoute: ['DEL', 'BOM'],
       riskReasons: ['Tight connection window (< 35 mins)'],
+      claimBelt: 'BOM T2 • Belt 3',
       createdAt: minsAgo(60),
       updatedAt: minsAgo(10),
     },
@@ -210,6 +212,7 @@ function createInitialState(): DemoState {
       riskSeverity: 'CRITICAL',
       expectedRoute: ['HYD', 'DXB'],
       riskReasons: ['Wrong airport detected (+50)', 'Route deviation from expected travel plan (+35)'],
+      claimBelt: 'DXB T3 • Carousel 5',
       createdAt: minsAgo(180),
       updatedAt: minsAgo(5),
     },
@@ -233,6 +236,7 @@ function createInitialState(): DemoState {
       riskSeverity: 'LOW',
       expectedRoute: ['BOM', 'DEL'],
       riskReasons: ['Normal operations - No anomalies detected'],
+      claimBelt: 'DEL T3 • Belt 2',
       createdAt: minsAgo(210),
       updatedAt: minsAgo(4),
     },
@@ -712,6 +716,14 @@ export const demoApi = {
       const nextId = state.baggages.reduce((m, b) => Math.max(m, b.id), 0) + 1;
       const bagCode = `AT-BAG-2026-${String(10000 + nextId)}`;
       const nowIso = new Date().toISOString();
+      const destCode = (data.destinationAirportCode || 'DXB').toUpperCase();
+      const defaultBelts: Record<string, string> = {
+        DEL: 'DEL T3 • Belt 2',
+        BOM: 'BOM T2 • Belt 4',
+        DXB: 'DXB T3 • Carousel 5',
+        BLR: 'BLR T2 • Belt 1',
+        HYD: 'HYD T1 • Belt 3',
+      };
       const newBag: Baggage = {
         id: nextId,
         baggageId: bagCode,
@@ -723,15 +735,16 @@ export const demoApi = {
         priorityScore: data.type === 'PRIORITY' ? 85 : 50,
         priorityLevel: data.type === 'PRIORITY' ? 'HIGH' : 'MEDIUM',
         sourceAirportCode: (data.sourceAirportCode || 'DEL').toUpperCase(),
-        destinationAirportCode: (data.destinationAirportCode || 'DXB').toUpperCase(),
+        destinationAirportCode: destCode,
         currentAirportCode: (data.sourceAirportCode || 'DEL').toUpperCase(),
         currentCheckpointName: 'Check-in Desk 01',
         currentFlightNumber: (data.flightNumber || 'AI302').toUpperCase(),
         status: 'CREATED',
         riskScore: 0,
         riskSeverity: 'LOW',
-        expectedRoute: data.expectedRoute || [data.sourceAirportCode || 'DEL', data.destinationAirportCode || 'DXB'],
+        expectedRoute: data.expectedRoute || [data.sourceAirportCode || 'DEL', destCode],
         riskReasons: ['Normal operations - No anomalies detected'],
+        claimBelt: defaultBelts[destCode] || `${destCode} • Belt 1`,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
