@@ -75,15 +75,15 @@ public class BaggageService {
         User passenger = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Passenger not found with username: " + username));
 
-        Airport sourceAirport = airportRepository.findByCode(req.getSourceAirportCode())
+        Airport sourceAirport = airportRepository.findByCode(req.getSourceAirportCode().trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Airport not found: " + req.getSourceAirportCode()));
 
-        Airport destAirport = airportRepository.findByCode(req.getDestinationAirportCode())
+        Airport destAirport = airportRepository.findByCode(req.getDestinationAirportCode().trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Airport not found: " + req.getDestinationAirportCode()));
 
         Flight flight = null;
         if (req.getFlightNumber() != null && !req.getFlightNumber().isEmpty()) {
-            flight = flightRepository.findByFlightNumber(req.getFlightNumber()).orElse(null);
+            flight = flightRepository.findByFlightNumber(req.getFlightNumber().trim().toUpperCase()).orElse(null);
         }
 
         String baggageId = "AT-BAG-" + LocalDateTime.now().getYear() + "-" + String.format("%05d", new Random().nextInt(100000));

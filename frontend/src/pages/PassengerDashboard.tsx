@@ -19,6 +19,9 @@ export const PassengerDashboard: React.FC = () => {
   const [destCode, setDestCode] = useState('DXB');
   const [flightNo, setFlightNo] = useState('AI302');
   const [showRegModal, setShowRegModal] = useState(false);
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regSuccess, setRegSuccess] = useState<string | null>(null);
+  const [regSubmitting, setRegSubmitting] = useState(false);
   const [qrBag, setQrBag] = useState<Baggage | null>(null);
 
   const fetchMyBaggage = async () => {
@@ -34,24 +37,34 @@ export const PassengerDashboard: React.FC = () => {
 
   useEffect(() => {
     fetchMyBaggage();
-  }, []);
+  }, [user?.username]);
 
   const handleRegisterBag = async (e: React.FormEvent) => {
     e.preventDefault();
+    setRegError(null);
+    setRegSubmitting(true);
+    const src = sourceCode.trim().toUpperCase();
+    const dst = destCode.trim().toUpperCase();
+    const expectedRoute =
+      src === dst ? [src] : src === 'DEL' && dst === 'DXB' ? ['DEL', 'BOM', 'DXB'] : [src, dst];
     try {
-      await baggageApi.register({
-        pnr,
+      const res = await baggageApi.register({
+        pnr: pnr.trim().toUpperCase(),
         type,
-        weight,
-        sourceAirportCode: sourceCode,
-        destinationAirportCode: destCode,
-        flightNumber: flightNo,
-        expectedRoute: [sourceCode, 'BOM', destCode],
+        weight: Number.isFinite(weight) && weight > 0 ? weight : 20,
+        sourceAirportCode: src,
+        destinationAirportCode: dst,
+        flightNumber: flightNo.trim().toUpperCase(),
+        expectedRoute,
       });
       setShowRegModal(false);
+      setRegSuccess(`Registered ${res.data.baggageId} (${src} → ${dst})`);
       fetchMyBaggage();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to register bag', err);
+      setRegError(err?.response?.data?.message || 'Failed to register baggage. Check airport codes and try again.');
+    } finally {
+      setRegSubmitting(false);
     }
   };
 
@@ -67,7 +80,7 @@ export const PassengerDashboard: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setShowRegModal(true)}
+          onClick={() => { setRegError(null); setShowRegModal(true); }}
           className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
@@ -75,11 +88,26 @@ export const PassengerDashboard: React.FC = () => {
         </button>
       </div>
 
+      {regSuccess && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{regSuccess}</span>
+          </span>
+          <button type="button" onClick={() => setRegSuccess(null)} className="text-slate-400 hover:text-white text-[11px]">Dismiss</button>
+        </div>
+      )}
+
       {/* Register Bag Modal */}
       {showRegModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#0F172A] border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <h3 className="text-lg font-bold text-white mb-4">Register New Baggage Tag</h3>
+            {regError && (
+              <div className="mb-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                {regError}
+              </div>
+            )}
             <form onSubmit={handleRegisterBag} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">PNR Number</label>
@@ -119,30 +147,38 @@ export const PassengerDashboard: React.FC = () => {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">From</label>
-                  <input
-                    type="text"
+                  <select
                     value={sourceCode}
                     onChange={(e) => setSourceCode(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 uppercase"
-                    required
-                  />
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100"
+                  >
+                    <option value="DEL">DEL</option>
+                    <option value="BOM">BOM</option>
+                    <option value="DXB">DXB</option>
+                    <option value="BLR">BLR</option>
+                    <option value="HYD">HYD</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">To</label>
-                  <input
-                    type="text"
+                  <select
                     value={destCode}
                     onChange={(e) => setDestCode(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 uppercase"
-                    required
-                  />
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100"
+                  >
+                    <option value="DXB">DXB</option>
+                    <option value="BOM">BOM</option>
+                    <option value="DEL">DEL</option>
+                    <option value="BLR">BLR</option>
+                    <option value="HYD">HYD</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Flight</label>
                   <input
                     type="text"
                     value={flightNo}
-                    onChange={(e) => setFlightNo(e.target.value)}
+                    onChange={(e) => setFlightNo(e.target.value.toUpperCase())}
                     className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 uppercase"
                     required
                   />
@@ -158,9 +194,10 @@ export const PassengerDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={regSubmitting}
                   className="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold"
                 >
-                  Confirm Registration
+                  {regSubmitting ? 'Registering...' : 'Confirm Registration'}
                 </button>
               </div>
             </form>

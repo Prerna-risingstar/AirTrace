@@ -25,11 +25,46 @@ export const ScannerSimulatorPage: React.FC = () => {
   const [condPhoto, setCondPhoto] = useState('');
   const [condMsg, setCondMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const nextEventForStatus = (status: string): EventType => {
+    switch (status) {
+      case 'CREATED': return 'BAG_CHECKED_IN';
+      case 'CHECKED_IN': return 'SECURITY_SCANNED';
+      case 'SECURITY_SCREENING': return 'SORTED';
+      case 'SORTED': return 'LOADED';
+      case 'LOADED': return 'DEPARTED';
+      case 'IN_TRANSIT': return 'ARRIVED';
+      case 'ARRIVED': return 'UNLOADED';
+      case 'UNLOADED':
+      case 'READY_FOR_CLAIM': return 'CLAIMED';
+      default: return 'SORTED';
+    }
+  };
+
+  const applySelectedBag = (selectedId: string, list: Baggage[]) => {
+    setBaggageId(selectedId);
+    const found = list.find((b) => b.baggageId === selectedId);
+    if (found) {
+      setEventType(nextEventForStatus(found.status));
+      if (found.currentAirportCode) setAirportCode(found.currentAirportCode);
+      if (found.currentFlightNumber) setFlightNumber(found.currentFlightNumber);
+    }
+  };
+
+  const loadBags = () => {
     baggageApi
       .getAllFiltered()
-      .then((res) => setBagList(res.data))
+      .then((res) => {
+        setBagList(res.data);
+        if (res.data.length > 0) {
+          const initial = res.data.find((b) => b.baggageId === baggageId) || res.data[0];
+          applySelectedBag(initial.baggageId, res.data);
+        }
+      })
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadBags();
   }, []);
 
   const handleQrImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,6 +137,7 @@ export const ScannerSimulatorPage: React.FC = () => {
         });
         setResponse(res.data);
       }
+      loadBags();
     } catch (err: any) {
       setResponse({
         eventId: 'EVT-ERR',
@@ -190,7 +226,7 @@ export const ScannerSimulatorPage: React.FC = () => {
               {bagList.length > 0 && (
                 <select
                   value={baggageId}
-                  onChange={(e) => setBaggageId(e.target.value)}
+                  onChange={(e) => applySelectedBag(e.target.value, bagList)}
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 font-mono"
                 >
                   {bagList.map((b) => (
