@@ -1,0 +1,21 @@
+# Dependencies & Build Outputs
+node_modules/
+frontend/node_modules/
+frontend/dist/
+backend/target/
+*.jar
+*.war
+*.ear
+
+# Local Tools & IDE
+.tools/
+.vscode/
+.idea/
+*.iml
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.local
