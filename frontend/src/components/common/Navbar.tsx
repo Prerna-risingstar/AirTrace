@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Plane, LogOut, User as UserIcon, Bell, Shield } from 'lucide-react';
+import { isDemoModeActive } from '../../services/demoFallback';
 
 export const Navbar: React.FC = () => {
   const { user, logout, isAuthenticated } = useAuth();
@@ -32,6 +33,15 @@ export const Navbar: React.FC = () => {
 
         {/* Right User Actions */}
         <div className="flex items-center gap-4">
+          {isDemoModeActive() && (
+            <span
+              title="Running with interactive browser demo engine (connect VITE_API_BASE_URL to use remote Spring Boot backend)"
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono uppercase tracking-wider"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              Cloud Demo Engine
+            </span>
+          )}
           {isAuthenticated && user ? (
             <>
               <div className="hidden sm:flex items-center gap-3 bg-slate-800/60 border border-slate-700/60 rounded-full py-1.5 px-3">
