@@ -42,28 +42,28 @@ export const OperationsDashboard: React.FC = () => {
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-3">
-            <Cpu className="w-7 h-7 text-indigo-400" />
-            <span>Airport Operational Intelligence Command</span>
+          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+            <Cpu className="w-6 h-6 text-indigo-400" />
+            <span>Operations</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">High-level baggage throughput, digital twin node health &amp; recommendations</p>
+          <p className="text-xs text-slate-400 mt-1">Throughput, checkpoint load, and delay recommendations.</p>
         </div>
 
         <div className="flex gap-3">
           <Link
             to="/operations/digital-twin"
-            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-indigo-600/20 text-xs transition-all"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
           >
             <Cpu className="w-4 h-4" />
-            <span>View 2D Digital Twin</span>
+            <span>Conveyor Map</span>
           </Link>
 
           <Link
             to="/operations/simulation"
-            className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-cyan-500/20 text-xs transition-all"
+            className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
           >
             <Activity className="w-4 h-4" />
-            <span>Simulation Lab</span>
+            <span>Simulator</span>
           </Link>
         </div>
       </div>

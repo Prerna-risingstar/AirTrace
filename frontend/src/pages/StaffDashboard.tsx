@@ -40,16 +40,16 @@ export const StaffDashboard: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight">Ground Staff Control Terminal</h1>
-          <p className="text-xs text-slate-400 mt-1">Checkpoint monitoring, anomaly investigation &amp; scanner control</p>
+          <h1 className="text-2xl font-bold text-white tracking-tight">Ground Staff</h1>
+          <p className="text-xs text-slate-400 mt-1">Monitor baggage scans, open alerts, and checkpoints.</p>
         </div>
 
         <Link
           to="/staff/scanner"
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-cyan-500/20 text-xs hover:scale-105 transition-all"
+          className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
         >
           <Activity className="w-4 h-4" />
-          <span>Open Scanner Simulator</span>
+          <span>Open Scanner</span>
         </Link>
       </div>
 

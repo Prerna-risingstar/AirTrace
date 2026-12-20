@@ -6,12 +6,12 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-3">
-          <ShieldCheck className="w-7 h-7 text-rose-400" />
-          <span>System Administration Command</span>
+        <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+          <ShieldCheck className="w-6 h-6 text-rose-400" />
+          <span>System Admin</span>
         </h1>
         <p className="text-xs text-slate-400 mt-1">
-          System health monitoring, role management, airport data, and SHA-256 tamper-evident audit logs.
+          System health, airport authority contacts, and audit logs.
         </p>
       </div>
 

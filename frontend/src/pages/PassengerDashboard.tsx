@@ -58,18 +58,18 @@ export const PassengerDashboard: React.FC = () => {
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <span>Welcome back, <span className="text-cyan-400">{user?.fullName || 'Passenger'}</span>!</span>
+          <h1 className="text-2xl font-bold text-white tracking-tight">
+            Hi, <span className="text-cyan-400">{user?.fullName || 'Passenger'}</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">Real-time baggage status, journey progress timeline, and airport location</p>
+          <p className="text-xs text-slate-400 mt-1">Track your bags, check progress, or reach airport help.</p>
         </div>
 
         <button
           onClick={() => setShowRegModal(true)}
-          className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-cyan-500/20 text-xs transition-all"
+          className="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
-          <span>Register New Baggage</span>
+          <span>Register Bag</span>
         </button>
       </div>
 

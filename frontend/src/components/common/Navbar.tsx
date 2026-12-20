@@ -22,11 +22,8 @@ export const Navbar: React.FC = () => {
             <Plane className="w-6 h-6 transform rotate-45" />
           </div>
           <div>
-            <span className="text-xl font-black tracking-tight text-white flex items-center gap-1">
-              AIR<span className="text-cyan-400">TRACE</span>
-            </span>
-            <span className="block text-[10px] font-mono tracking-widest text-slate-400 -mt-1 uppercase">
-              Baggage Intelligence
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              Air<span className="text-cyan-400">Trace</span>
             </span>
           </div>
         </Link>
@@ -35,11 +32,10 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-4">
           {isDemoModeActive() && (
             <span
-              title="Running with interactive browser demo engine (connect VITE_API_BASE_URL to use remote Spring Boot backend)"
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono uppercase tracking-wider"
+              title="Demo mode active"
+              className="hidden md:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-medium"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              Cloud Demo Engine
+              Demo Mode
             </span>
           )}
           {isAuthenticated && user ? (
