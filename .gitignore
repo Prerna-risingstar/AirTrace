@@ -11,6 +11,7 @@ backend/target/
 .tools/
 .vscode/
 .idea/
+.vercel/
 *.iml
 
 # Logs & OS Files

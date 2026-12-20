@@ -1,6 +1,9 @@
 # ✈️ AIRTRACE
 ### *Intelligent Airport Baggage Tracking, Simulation & Anomaly Response Platform*
 
+> 🌐 **Live Frontend (Vercel):** [https://frontend-three-lac-60.vercel.app](https://frontend-three-lac-60.vercel.app)
+> *(Note: Connect a hosted Spring Boot backend via `VITE_API_BASE_URL` for live API & login functionality—see [Live Deployment](#-live-deployment-vercel--docker) below.)*
+
 ---
 
 ## 🌟 Executive Overview
@@ -37,6 +40,7 @@ graph TD
 6. **Simulation Lab & What-If Disruption Engine**: 12 preset journey simulation scenarios and what-if conveyor failure modeling driven through real backend REST APIs.
 7. **Tamper-Evident SHA-256 Audit Logging**: Hashes every scanner scan, incident assignment, and user action into an immutable audit chain.
 8. **Atmospheric Dark Clouds Flight Hero**: Stunning animated frontend header displaying a supersonic flight navigating through storm clouds with lightning flashes and live telemetry.
+9. **Airport Authority Direct Contact & Escalation**: Per-airport duty officer directory (`DEL`, `BOM`, `DXB`, `BLR`, `HYD`) with direct phone numbers, official emails, terminal desk locations, and ticketed missing-baggage escalations (`ESC-...`) logged to the audit chain.
 
 ---
 
@@ -89,6 +93,15 @@ npm install
 npm run dev
 ```
 *Open `http://localhost:3000` in your browser. Use the instant one-click role demo buttons on the landing page to test any role!*
+
+---
+
+## 🌐 Live Deployment (Vercel + Docker)
+
+- **Frontend Live URL:** [https://frontend-three-lac-60.vercel.app](https://frontend-three-lac-60.vercel.app)
+- **SPA Routing Config:** [`frontend/vercel.json`](frontend/vercel.json) rewrites client-side routes to `/index.html`.
+- **Backend Container:** [`backend/Dockerfile`](backend/Dockerfile) packages the Java 17 Spring Boot API for container hosts such as Render, Railway, Fly.io, or Koyeb.
+- **Connecting Frontend to Hosted Backend:** Set the `VITE_API_BASE_URL` environment variable in Vercel (for example, `https://your-backend-host.example.com/api`) and redeploy.
 
 ---
 
