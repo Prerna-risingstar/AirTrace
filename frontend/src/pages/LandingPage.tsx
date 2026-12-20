@@ -8,8 +8,12 @@ import { ShieldCheck, Cpu, Activity, User, ArrowRight, Zap, CheckCircle2 } from 
 export const LandingPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [quickLoginError, setQuickLoginError] = React.useState<string | null>(null);
+  const [loadingRole, setLoadingRole] = React.useState<string | null>(null);
 
   const handleQuickLogin = async (username: string, rolePath: string) => {
+    setQuickLoginError(null);
+    setLoadingRole(username);
     try {
       const res = await authApi.login({ username, password: 'password123' });
       login(res.data.token, {
@@ -20,8 +24,11 @@ export const LandingPage: React.FC = () => {
         role: res.data.role,
       });
       navigate(rolePath);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Quick login failed', err);
+      setQuickLoginError(err?.response?.data?.message || err?.message || 'Demo login failed.');
+    } finally {
+      setLoadingRole(null);
     }
   };
 
@@ -42,10 +49,16 @@ export const LandingPage: React.FC = () => {
           <span className="text-xs bg-amber-400/10 text-amber-400 border border-amber-400/20 px-2.5 py-0.5 rounded-full font-mono">Instant One-Click Login</span>
         </div>
 
+        {quickLoginError && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            {quickLoginError}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Passenger Role */}
           <div className="bg-slate-900/80 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-5 transition-all group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl group-hover:bg-cyan-500/20 transition-all" />
+            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl group-hover:bg-cyan-500/20 transition-all pointer-events-none" />
             <div>
               <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-4">
                 <User className="w-5 h-5" />
@@ -56,17 +69,19 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
+              disabled={loadingRole !== null}
               onClick={() => handleQuickLogin('passenger1', '/passenger/dashboard')}
-              className="w-full flex items-center justify-between text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-slate-950 px-4 py-2.5 rounded-xl border border-cyan-500/30 transition-all"
+              className="relative z-10 w-full flex items-center justify-between text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-slate-950 px-4 py-2.5 rounded-xl border border-cyan-500/30 transition-all"
             >
-              <span>Login as Passenger</span>
+              <span>{loadingRole === 'passenger1' ? 'Signing in...' : 'Login as Passenger'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           {/* Ground Staff Role */}
           <div className="bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-5 transition-all group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all" />
+            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all pointer-events-none" />
             <div>
               <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
                 <Activity className="w-5 h-5" />
@@ -77,17 +92,19 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
+              disabled={loadingRole !== null}
               onClick={() => handleQuickLogin('staff1', '/staff/dashboard')}
-              className="w-full flex items-center justify-between text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 px-4 py-2.5 rounded-xl border border-emerald-500/30 transition-all"
+              className="relative z-10 w-full flex items-center justify-between text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 px-4 py-2.5 rounded-xl border border-emerald-500/30 transition-all"
             >
-              <span>Login as Ground Staff</span>
+              <span>{loadingRole === 'staff1' ? 'Signing in...' : 'Login as Ground Staff'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           {/* Operations Manager Role */}
           <div className="bg-slate-900/80 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-5 transition-all group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl group-hover:bg-indigo-500/20 transition-all" />
+            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl group-hover:bg-indigo-500/20 transition-all pointer-events-none" />
             <div>
               <div className="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center mb-4">
                 <Cpu className="w-5 h-5" />
@@ -98,17 +115,19 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
+              disabled={loadingRole !== null}
               onClick={() => handleQuickLogin('opsmanager', '/operations/dashboard')}
-              className="w-full flex items-center justify-between text-xs font-semibold bg-indigo-500/10 hover:bg-indigo-500 text-indigo-400 hover:text-white px-4 py-2.5 rounded-xl border border-indigo-500/30 transition-all"
+              className="relative z-10 w-full flex items-center justify-between text-xs font-semibold bg-indigo-500/10 hover:bg-indigo-500 text-indigo-400 hover:text-white px-4 py-2.5 rounded-xl border border-indigo-500/30 transition-all"
             >
-              <span>Login as Ops Lead</span>
+              <span>{loadingRole === 'opsmanager' ? 'Signing in...' : 'Login as Ops Lead'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           {/* Admin Role */}
           <div className="bg-slate-900/80 border border-slate-800 hover:border-rose-500/50 rounded-2xl p-5 transition-all group relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-rose-500/10 rounded-full blur-xl group-hover:bg-rose-500/20 transition-all" />
+            <div className="absolute -right-8 -bottom-8 w-24 h-24 bg-rose-500/10 rounded-full blur-xl group-hover:bg-rose-500/20 transition-all pointer-events-none" />
             <div>
               <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center mb-4">
                 <ShieldCheck className="w-5 h-5" />
@@ -119,10 +138,12 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
+              disabled={loadingRole !== null}
               onClick={() => handleQuickLogin('admin', '/admin/dashboard')}
-              className="w-full flex items-center justify-between text-xs font-semibold bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white px-4 py-2.5 rounded-xl border border-rose-500/30 transition-all"
+              className="relative z-10 w-full flex items-center justify-between text-xs font-semibold bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white px-4 py-2.5 rounded-xl border border-rose-500/30 transition-all"
             >
-              <span>Login as Admin</span>
+              <span>{loadingRole === 'admin' ? 'Signing in...' : 'Login as Admin'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
